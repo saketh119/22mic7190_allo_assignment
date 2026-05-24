@@ -4,6 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { ReservationCheckout } from "@/components/ReservationCheckout";
 import type { Reservation } from "@/lib/schemas";
 
+// Each reservation is unique and must be fetched at request time
+export const dynamic = "force-dynamic";
+
 type Props = {
   params: Promise<{ id: string }>;
 };

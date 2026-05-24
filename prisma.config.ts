@@ -8,7 +8,8 @@ export default defineConfig({
   },
   engine: "classic",
   datasource: {
-    // Use the direct connection for migrations so pgbouncer doesn't interfere
+    // Session pooler (port 5432) for migrations — supports DDL
+    // Transaction pooler (port 6543) is used at runtime via DATABASE_URL in schema.prisma
     url: env("DIRECT_URL"),
   },
 });

@@ -8,7 +8,8 @@ export const metadata: Metadata = {
   description: "Browse our inventory and reserve products for instant checkout.",
 };
 
-export const revalidate = 60;
+// Opt out of static generation — this page requires a live DB connection
+export const dynamic = "force-dynamic";
 
 async function getProducts() {
   const now = new Date();
