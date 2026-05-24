@@ -5,7 +5,7 @@
  * (configured in package.json under "prisma.seed")
  */
 
-import { PrismaClient, Prisma } from "@prisma/client";
+import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
 
@@ -55,7 +55,7 @@ async function main() {
     name: string;
     sku: string;
     description: string;
-    price: Prisma.Decimal;
+    price: number;
     imageUrl: string;
     stock: Record<string, number>; // warehouseId -> totalUnits
   }> = [
@@ -65,7 +65,7 @@ async function main() {
       sku: "SNKR-X1-WHT",
       description:
         "Lightweight performance sneaker with responsive foam midsole. Perfect for daily training and casual wear.",
-      price: new Prisma.Decimal("4999.00"),
+      price: 4999.00,
       imageUrl: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&q=80",
       stock: {
         wh_mumbai: 15,
@@ -79,7 +79,7 @@ async function main() {
       sku: "BAG-UTRK-BLK",
       description:
         "35L capacity laptop backpack with anti-theft zipper, USB charging port, and waterproof base.",
-      price: new Prisma.Decimal("2799.00"),
+      price: 2799.00,
       imageUrl: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&q=80",
       stock: {
         wh_mumbai: 22,
@@ -93,7 +93,7 @@ async function main() {
       sku: "HDPN-ELITE-BLK",
       description:
         "Active noise cancelling headphones with 40-hour battery, Hi-Res Audio certification, and foldable design.",
-      price: new Prisma.Decimal("8499.00"),
+      price: 8499.00,
       imageUrl: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=800&q=80",
       stock: {
         wh_mumbai: 10,
@@ -107,7 +107,7 @@ async function main() {
       sku: "WTCH-SPORT-BLU",
       description:
         "Fitness smartwatch with GPS, heart rate monitoring, sleep tracking, and 7-day battery life.",
-      price: new Prisma.Decimal("12999.00"),
+      price: 12999.00,
       imageUrl: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&q=80",
       stock: {
         wh_mumbai: 0, // intentionally out of stock
@@ -121,7 +121,7 @@ async function main() {
       sku: "YGA-FGRP-PRP",
       description:
         "6mm thick non-slip yoga mat with alignment lines, carrying strap, and eco-friendly TPE material.",
-      price: new Prisma.Decimal("1299.00"),
+      price: 1299.00,
       imageUrl: "https://images.unsplash.com/photo-1601925228604-43e45e6e6db9?w=800&q=80",
       stock: {
         wh_mumbai: 30,

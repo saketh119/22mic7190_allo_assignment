@@ -1,65 +1,95 @@
-import Image from "next/image";
+import type { Metadata } from "next";
+import { prisma } from "@/lib/prisma";
+import { ProductGrid } from "@/components/ProductGrid";
+import { Decimal } from "@prisma/client/runtime/library";
 
-export default function Home() {
+export const metadata: Metadata = {
+  title: "Products",
+  description: "Browse our inventory and reserve products for instant checkout.",
+};
+
+export const revalidate = 60;
+
+async function getProducts() {
+  const now = new Date();
+
+  const products = await prisma.product.findMany({
+    orderBy: { name: "asc" },
+    include: {
+      stockLevels: {
+        include: { warehouse: true },
+      },
+    },
+  });
+
+  const expiredCounts = await prisma.reservation.groupBy({
+    by: ["productId", "warehouseId"],
+    where: { status: "PENDING", expiresAt: { lt: now } },
+    _sum: { quantity: true },
+  });
+
+  const expiredMap = new Map<string, number>();
+  for (const row of expiredCounts) {
+    expiredMap.set(`${row.productId}|${row.warehouseId}`, row._sum.quantity ?? 0);
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (products as any[]).map((product) => ({
+    ...product,
+    price: (product.price as Decimal).toNumber(),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    stockLevels: product.stockLevels.map((sl: any) => {
+      const expiredQty = expiredMap.get(`${sl.productId}|${sl.warehouseId}`) ?? 0;
+      const effectiveReserved = Math.max(0, sl.reservedUnits - expiredQty);
+      return {
+        ...sl,
+        reservedUnits: effectiveReserved,
+        availableUnits: Math.max(0, sl.totalUnits - effectiveReserved),
+      };
+    }),
+  }));
+}
+
+export default async function HomePage() {
+  const products = await getProducts();
+  const totalProducts = products.length;
+  const totalAvailableUnits = products
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    .flatMap((p: any) => p.stockLevels)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    .reduce((sum: number, sl: any) => sum + sl.availableUnits, 0);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="space-y-10">
+      {/* Hero section */}
+      <section className="text-center space-y-4 pb-4">
+        <h1 className="text-4xl sm:text-5xl font-bold tracking-tight">
+          <span className="text-gradient">Live Inventory</span>
+        </h1>
+        <p className="text-muted-foreground text-lg max-w-xl mx-auto">
+          Reserve any product for 10 minutes while you complete your purchase.
+          Stock is guaranteed — no disappointments at checkout.
+        </p>
+
+        <div className="flex items-center justify-center gap-8 pt-2">
+          <div className="text-center">
+            <p className="text-2xl font-bold text-foreground">{totalProducts}</p>
+            <p className="text-xs text-muted-foreground">Products</p>
+          </div>
+          <div className="w-px h-8 bg-border" />
+          <div className="text-center">
+            <p className="text-2xl font-bold text-foreground">3</p>
+            <p className="text-xs text-muted-foreground">Warehouses</p>
+          </div>
+          <div className="w-px h-8 bg-border" />
+          <div className="text-center">
+            <p className="text-2xl font-bold text-foreground">{totalAvailableUnits}</p>
+            <p className="text-xs text-muted-foreground">Units available</p>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </section>
+
+      <ProductGrid initialProducts={products} />
     </div>
   );
 }
